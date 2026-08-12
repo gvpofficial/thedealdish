@@ -16,21 +16,22 @@ By connecting surplus kitchen inventory with hungry consumers, TheDealDish reduc
 
 ### 👤 1. Customer Portal (Browse & Reserve)
 * **Real-Time Surplus Catalog:** Browse discounted deals nearby (Biryani, Pastries, Main Courses, Cold Brews).
-* **Advanced Filtering:** Filter by keyword search, food category (Vegetarian, Non-Vegetarian, Bakery, Beverages), and local district.
+* **Advanced Filtering & Geolocation:** Filter by keyword search, food category, and local district. Discover **Nearby Deals** sorted by distance using optional location permissions.
+* **Fulfillment Flexibility:** Choose between **Store Pickup** or **Home Delivery** (collecting delivery addresses safely) at reservation checkout.
 * **Instant Reservation Lock:** Reserve portions instantly to lock in your discount.
-* **Secure Pickup QR Codes:** Generates a secure QR code for verification at the hotel counter.
+* **Secure Pickup QR Codes:** Generates a secure QR code showing reservation status and fulfillment choices for verification.
+* **Eco-Rewards System:** Earn points (10 points per completed surplus pickup) to unlock milestones (Bronze, Silver, Gold, Eco Champion vouchers).
 * **Ecosystem Stats & Earth Impact:** Interactive counters showing saved meals, prevented CO₂ emissions, and consumer savings.
 
 ### 🏨 2. Hotel Partner Portal (List & Verify)
-* **Business Registration:** Hotels can register with their name, address, contact, and closing times.
-* **FSSAI Food Safety Compliance:** Mandatory 14-digit FSSAI licensing input to ensure quality control.
-* **Surplus Publishing:** Easily create active listings by inputting item names, categories, original menu prices, discount rates, quantities, and pickup windows.
-* **Collection Management:** Real-time dashboard to manage pending pickups and verify orders via customer QR codes.
-* **Revenue Recovery & Loss Prevention:** Turn potential food waste and raw material write-offs into recovered revenue by selling surplus stock close to closing hours.
+* **Business Registration:** Hotels can register with their name, address, contact, closing times, and regional coordinates.
+* **FSSAI Food Safety Compliance:** Real-time validation visual ticks (green ✓ / red ✕) on the 14-digit FSSAI licensing input to ensure quality control.
+* **Surplus Publishing:** Easily create active listings by inputting details. Listing is blocked for pending (unapproved) partners.
+* **Collection Management:** Real-time dashboard showing customer orders, including fulfillment options (Store Pickup vs Home Delivery) and delivery addresses.
 
 ### 🛡️ 3. Administrative Console (Audit & Verify)
-* **FSSAI Auditing Queue:** Administrators review submitted hotel registration details and FSSAI credentials.
-* **Merchant Activation:** Approve or reject registrations to keep the marketplace safe and regulatory-compliant.
+* **FSSAI Auditing Queue:** Secretly log in as Admin via secure credentials lookup in localStorage database (no credentials exposed in frontend code).
+* **Merchant Activation:** Review, approve, or reject pending hotel registrations in the queue.
 * **Platform Analytics:** Real-time monitoring of registered partners, pending verifications, and cumulative carbon offsets.
 
 ---
@@ -46,7 +47,7 @@ To explore the different portals, you can log in using these pre-seeded demo acc
 | **Platform Admin (Secret)** | `admin@thedealdish.com` | `admin123` | Directly logs in, shows the hidden Admin Panel in header. |
 
 > [!NOTE]
-> **Admin Panel Security:** To maintain platform security, the Admin role option is hidden from the public Sign In role selector, and the Admin Panel link is hidden from the header and footer. To log in as Admin, simply input the admin email and password above and submit the form directly. The app will auto-detect the credentials and log you in.
+> **Portal Security & Auto-Detection:** To maintain platform security, there is no public role selector or public panel links for Hotel Partners or Platform Admins in the main navigation and footer. To log in, simply enter the partner or admin email and password above. The app will auto-detect the account type and log you in, revealing the corresponding panel.
 
 ---
 
@@ -75,8 +76,8 @@ To explore the different portals, you can log in using these pre-seeded demo acc
 ## 📜 Legal & Compliance
 
 The platform features built-in legal policies accessible from the footer, including:
-* **Privacy Policy:** Data collection scopes for consumers and audited hotels.
-* **Terms of Service:** Guidelines regarding reservation cancellation windows and surplus listing parameters.
+* **Privacy Policy:** Data collection scopes for consumers (including delivery addresses when chosen) and audited hotels.
+* **Terms of Service:** Guidelines regarding reservation cancellation windows, fulfillment choices (Store Pickup/Home Delivery), and surplus listing parameters.
 * **Cookie Settings:** Details on functional `localStorage` browser settings.
 * **FSSAI Rules:** Platform regulations enforcing valid safety licenses before restaurant activation.
 

@@ -28,7 +28,7 @@
             <nav class="nav-menu">
                 <a href="#" class="nav-link active" data-view="home" onclick="app.handleNavClick(event, 'home')">Home</a>
                 <a href="#" class="nav-link" data-view="explore" onclick="app.handleNavClick(event, 'explore')">Browse Deals</a>
-                <a href="#" class="nav-link" data-view="hotel" onclick="app.handleNavClick(event, 'hotel')">Hotel Portal</a>
+                <a href="#" id="nav-link-hotel" class="nav-link hidden" data-view="hotel" onclick="app.handleNavClick(event, 'hotel')">Hotel Panel</a>
                 <a href="#" id="nav-link-admin" class="nav-link hidden" data-view="admin" onclick="app.handleNavClick(event, 'admin')">Admin Panel</a>
             </nav>
 
@@ -59,9 +59,6 @@
                     <div class="hero-buttons">
                         <button class="btn btn-primary btn-lg" onclick="app.navigateTo('explore')">
                             <i class="fa-solid fa-compass"></i> Explore Deals
-                        </button>
-                        <button class="btn btn-secondary btn-lg" onclick="app.navigateTo('hotel')">
-                            <i class="fa-solid fa-store"></i> Hotel Partner Login
                         </button>
                     </div>
                 </div>
@@ -111,28 +108,72 @@
                 </div>
             </div>
 
+            <!-- Deals Near You Section -->
+            <div class="section-container" id="home-nearby-deals-section">
+                <div class="section-header-row">
+                    <div>
+                        <h2 class="section-title"><i class="fa-solid fa-location-dot" style="color: var(--primary); margin-right: 0.5rem; vertical-align: middle;"></i> Deals Near You</h2>
+                        <p class="section-subtitle" id="home-location-status">Finding deals near you...</p>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="app.navigateTo('explore')">
+                        View All Deals <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+
+                <!-- Deals Grid / Loader / Message -->
+                <div id="home-nearby-deals-grid" class="deals-grid">
+                    <!-- Dynamic state content (loading skeletons, deals, or fallback messages) -->
+                </div>
+            </div>
+
             <!-- How It Works Section -->
-            <div class="section-container">
+            <div class="section-container" id="how-it-works-section">
                 <h2 class="section-title text-center">How TheDealDish Works</h2>
                 <p class="section-subtitle text-center">Connecting surplus hotel kitchen inventory with local hungry bellies in three simple steps.</p>
                 
                 <div class="steps-grid">
-                    <div class="step-card">
-                        <div class="step-num">01</div>
+                    <div class="step-card card-step-1">
+                        <div class="step-header">
+                            <span class="step-number">01</span>
+                            <div class="step-icon-wrapper">
+                                <i class="fa-solid fa-hotel"></i>
+                            </div>
+                        </div>
                         <h3>Hotels List Surplus</h3>
                         <p>Hotels log kitchen surpluses (Biryani, Pastries, Buffet extras) 1-2 hours before closing at deep discounts.</p>
+                        <div class="step-badge"><i class="fa-solid fa-shield-halved"></i> FSSAI Quality Certified</div>
+                        <div class="step-connector"><i class="fa-solid fa-chevron-right"></i></div>
                     </div>
-                    <div class="step-card">
-                        <div class="step-num">02</div>
+                    <div class="step-card card-step-2">
+                        <div class="step-header">
+                            <span class="step-number">02</span>
+                            <div class="step-icon-wrapper">
+                                <i class="fa-solid fa-qrcode"></i>
+                            </div>
+                        </div>
                         <h3>Reserve Instantly</h3>
                         <p>Browse deals nearby, select your favorite meal, lock in your reservation and receive a secure pickup QR code.</p>
+                        <div class="step-badge warning"><i class="fa-solid fa-hourglass-half"></i> Instant Discount Lock</div>
+                        <div class="step-connector"><i class="fa-solid fa-chevron-right"></i></div>
                     </div>
-                    <div class="step-card">
-                        <div class="step-num">03</div>
+                    <div class="step-card card-step-3">
+                        <div class="step-header">
+                            <span class="step-number">03</span>
+                            <div class="step-icon-wrapper">
+                                <i class="fa-solid fa-bag-shopping"></i>
+                            </div>
+                        </div>
                         <h3>Collect Before Closing</h3>
                         <p>Head to the hotel within the allotted pickup window, show your QR code to staff, retrieve your fresh meal and enjoy.</p>
+                        <div class="step-badge success"><i class="fa-solid fa-seedling"></i> +10 Eco-Rewards Points</div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Sustainability Transition Section -->
+            <div class="sustainability-transition">
+                <p class="transition-tagline"><i class="fa-solid fa-leaf text-green"></i> Good for You. Good for the Planet.</p>
+                <h3 class="transition-title">Together, we can build a more sustainable future.</h3>
             </div>
         </section>
 
@@ -179,6 +220,16 @@
                 </aside>
 
                 <div class="deals-content">
+                    <!-- Nearby Deals Section (Only for logged-in customers) -->
+                    <div id="nearby-deals-section" class="nearby-deals-section hidden">
+                        <div class="deals-header">
+                            <h2><i class="fa-solid fa-location-dot text-green" style="margin-right: 0.5rem; vertical-align: middle;"></i> Deals Near You</h2>
+                        </div>
+                        <div id="nearby-deals-grid" class="deals-grid">
+                            <!-- Dynamically loaded nearby deals sorted by distance -->
+                        </div>
+                    </div>
+
                     <div class="deals-header">
                         <h2>Available Surplus Deals</h2>
                         <span id="deals-count-badge" class="count-badge">8 active deals</span>
@@ -191,6 +242,9 @@
                     
                     <!-- Customer Dashboard (active reservations & history) -->
                     <div class="customer-dashboard">
+                        <!-- Rewards/Points System -->
+                        <div id="customer-rewards-panel" class="rewards-panel hidden"></div>
+
                         <h2 class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> Your Active Reservations</h2>
                         <div id="active-reservations-list" class="reservations-grid">
                             <!-- Active reservations rendered here -->
@@ -331,6 +385,7 @@
                                         <th>Quantity</th>
                                         <th>Total Price</th>
                                         <th>Reservation Time</th>
+                                        <th>Option / Address</th>
                                         <th>Status</th>
                                         <th>Action</th>
                                     </tr>
@@ -453,7 +508,6 @@
                 <ul class="footer-links">
                     <li class="footer-link" onclick="app.navigateTo('home')">Home</li>
                     <li class="footer-link" onclick="app.navigateTo('explore')">Browse Deals</li>
-                    <li class="footer-link" onclick="app.navigateTo('hotel')">Hotel Portal</li>
                 </ul>
             </div>
 
@@ -501,101 +555,176 @@
             <button class="modal-close" onclick="app.closeAuthModal()"><i class="fa-solid fa-times"></i></button>
             <div class="auth-tabs">
                 <button id="auth-tab-login" class="auth-tab active" onclick="app.switchAuthTab('login')">Sign In</button>
+                <button id="auth-tab-customer" class="auth-tab" onclick="app.switchAuthTab('customer')">Register Customer</button>
                 <button id="auth-tab-signup" class="auth-tab" onclick="app.switchAuthTab('signup')">Register Hotel</button>
             </div>
 
-            <!-- Login Form -->
-            <form id="form-login" class="auth-form active" onsubmit="app.handleLogin(event)">
-                <div class="form-group">
-                    <label for="login-email">Email Address</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-envelope"></i>
-                        <input type="email" id="login-email" class="form-control" placeholder="customer@thedealdish.com" required>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="login-password">Password</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-lock"></i>
-                        <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Role</label>
-                    <div class="role-selector">
-                        <label class="role-option">
-                            <input type="radio" name="login-role" value="customer" checked>
-                            <span class="role-box"><i class="fa-solid fa-user"></i> Customer</span>
-                        </label>
-                        <label class="role-option">
-                            <input type="radio" name="login-role" value="hotel">
-                            <span class="role-box"><i class="fa-solid fa-hotel"></i> Hotel</span>
-                        </label>
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-primary btn-block btn-lg">Sign In</button>
-                <div class="demo-credentials">
-                    <p><strong>Demo Accounts:</strong></p>
-                    <ul>
-                        <li>Customer: <code>customer@thedealdish.com</code> / <code>customer123</code></li>
-                        <li>Hotel: <code>taj@thedealdish.com</code> / <code>taj123</code></li>
-                    </ul>
-                </div>
-            </form>
-
-            <!-- Signup Form (Hotel registration) -->
-            <form id="form-signup" class="auth-form" onsubmit="app.handleSignup(event)">
-                <div class="form-group">
-                    <label for="register-name">Hotel Name *</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-building"></i>
-                        <input type="text" id="register-name" class="form-control" placeholder="e.g. Royal Heritage Cafe" required>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="register-email">Business Email *</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-envelope"></i>
-                        <input type="email" id="register-email" class="form-control" placeholder="contact@heritage.com" required>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group col-6">
-                        <label for="register-phone">Phone Number *</label>
+            <div class="auth-forms-container">
+                <!-- Login Form -->
+                <form id="form-login" class="auth-form active" onsubmit="app.handleLogin(event)">
+                    <div class="form-group">
+                        <label for="login-email">Email Address</label>
                         <div class="input-wrapper">
-                            <i class="fa-solid fa-phone"></i>
-                            <input type="text" id="register-phone" class="form-control" placeholder="9876543210" required>
+                            <i class="fa-solid fa-envelope"></i>
+                            <input type="email" id="login-email" class="form-control" placeholder="customer@thedealdish.com" required>
                         </div>
                     </div>
-                    <div class="form-group col-6">
-                        <label for="register-district">District *</label>
-                        <select id="register-district" class="form-control" required>
-                            <option value="Thrissur">Thrissur</option>
-                            <option value="Ernakulam">Ernakulam</option>
-                            <option value="Palakkad">Palakkad</option>
-                            <option value="Malappuram">Malappuram</option>
-                        </select>
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
+                            <button type="button" class="password-toggle" onclick="app.togglePasswordVisibility('login-password', this)">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
                     </div>
-                </div>
-                <div class="form-group">
-                    <label for="register-fssai">FSSAI Registration Number (14 digits) *</label>
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-file-shield"></i>
-                        <input type="text" id="register-fssai" class="form-control" placeholder="e.g. 12345678901234" maxlength="14" minlength="14" required>
+                    
+                    <div class="login-options">
+                        <label class="remember-me">
+                            <input type="checkbox" id="login-remember">
+                            <span>Remember me</span>
+                        </label>
+                        <a href="#" class="forgot-password" onclick="app.showForgotPasswordToast(event)">Forgot password?</a>
                     </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group col-6">
+
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 0.5rem;">Sign In</button>
+                    
+                    <div class="demo-box">
+                        <div class="demo-box-header">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <span>Demo Account Access</span>
+                        </div>
+                        <div class="demo-box-body">
+                            <div class="demo-cred-row">
+                                <span class="demo-label">Role:</span>
+                                <span class="demo-val">Customer</span>
+                            </div>
+                            <div class="demo-cred-row">
+                                <span class="demo-label">Email:</span>
+                                <span class="demo-val">customer@thedealdish.com</span>
+                            </div>
+                            <div class="demo-cred-row">
+                                <span class="demo-label">Password:</span>
+                                <span class="demo-val">customer123</span>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Customer Registration Form -->
+                <form id="form-customer-signup" class="auth-form" onsubmit="app.handleCustomerSignup(event)">
+                    <div class="form-group">
+                        <label for="cust-register-name">Full Name *</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-user"></i>
+                            <input type="text" id="cust-register-name" class="form-control" placeholder="e.g. Gupthan Vishnu Prasad" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="cust-register-email">Email Address *</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-envelope"></i>
+                            <input type="email" id="cust-register-email" class="form-control" placeholder="contact@domain.com" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="cust-register-phone">Phone Number *</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-phone"></i>
+                                <input type="text" id="cust-register-phone" class="form-control" placeholder="9876543210" required>
+                            </div>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="cust-register-district">District *</label>
+                            <select id="cust-register-district" class="form-control" required>
+                                <option value="Thrissur">Thrissur</option>
+                                <option value="Ernakulam">Ernakulam</option>
+                                <option value="Palakkad">Palakkad</option>
+                                <option value="Malappuram">Malappuram</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="cust-register-password">Password *</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-lock"></i>
+                                <input type="password" id="cust-register-password" class="form-control" placeholder="••••••••" required>
+                                <button type="button" class="password-toggle" onclick="app.togglePasswordVisibility('cust-register-password', this)">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="cust-register-confirm">Confirm Password *</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-lock"></i>
+                                <input type="password" id="cust-register-confirm" class="form-control" placeholder="••••••••" required>
+                                <button type="button" class="password-toggle" onclick="app.togglePasswordVisibility('cust-register-confirm', this)">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 0.5rem;">Create Account</button>
+                </form>
+
+                <!-- Signup Form (Hotel registration) -->
+                <form id="form-signup" class="auth-form" onsubmit="app.handleSignup(event)">
+                    <div class="form-group">
+                        <label for="register-name">Hotel Name *</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-building"></i>
+                            <input type="text" id="register-name" class="form-control" placeholder="e.g. Royal Heritage Cafe" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-email">Business Email *</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-envelope"></i>
+                            <input type="email" id="register-email" class="form-control" placeholder="contact@heritage.com" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="register-phone">Phone Number *</label>
+                            <div class="input-wrapper">
+                                <i class="fa-solid fa-phone"></i>
+                                <input type="text" id="register-phone" class="form-control" placeholder="9876543210" required>
+                            </div>
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="register-district">District *</label>
+                            <select id="register-district" class="form-control" required>
+                                <option value="Thrissur">Thrissur</option>
+                                <option value="Ernakulam">Ernakulam</option>
+                                <option value="Palakkad">Palakkad</option>
+                                <option value="Malappuram">Malappuram</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-fssai">FSSAI Registration Number (14 digits) *</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-file-shield"></i>
+                            <input type="text" id="register-fssai" class="form-control" placeholder="e.g. 12345678901234" maxlength="14" minlength="14" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
                         <label for="register-password">Password *</label>
-                        <input type="password" id="register-password" class="form-control" placeholder="••••••••" required>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" id="register-password" class="form-control" placeholder="••••••••" required>
+                            <button type="button" class="password-toggle" onclick="app.togglePasswordVisibility('register-password', this)">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
                     </div>
-                    <div class="form-group col-6">
-                        <label for="register-close">Closing Time *</label>
-                        <input type="time" id="register-close" class="form-control" required>
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-primary btn-block btn-lg">Submit Registration</button>
-            </form>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 1rem;">Submit Registration</button>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -630,6 +759,14 @@
                     <span>Pickup Window:</span>
                     <strong id="res-detail-window" class="text-alert">10:00 PM - 11:00 PM</strong>
                 </div>
+                <div class="detail-row" id="res-detail-option-row">
+                    <span>Option:</span>
+                    <strong id="res-detail-option">Store Pickup</strong>
+                </div>
+                <div class="detail-row hidden" id="res-detail-address-row">
+                    <span>Delivery Address:</span>
+                    <strong id="res-detail-address">-</strong>
+                </div>
             </div>
 
             <!-- Fake QR Code Generator -->
@@ -653,6 +790,64 @@
             </div>
 
             <button class="btn btn-secondary btn-block" onclick="app.closeReservationModal()">Done</button>
+        </div>
+    </div>
+
+    <!-- CHECKOUT MODAL -->
+    <div id="checkout-modal" class="modal-overlay">
+        <div class="modal-container checkout-modal-container">
+            <button class="modal-close" onclick="app.closeCheckoutModal()"><i class="fa-solid fa-times"></i></button>
+            <div class="modal-header-visual">
+                <i class="fa-solid fa-cart-shopping text-green" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                <h2>Complete Reservation</h2>
+                <p>Select your preferred collection method.</p>
+            </div>
+            
+            <div class="checkout-details-card">
+                <div class="detail-row">
+                    <span>Item:</span>
+                    <strong id="chk-detail-item">-</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Supplier:</span>
+                    <strong id="chk-detail-hotel">-</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Total Price:</span>
+                    <strong id="chk-detail-price" class="text-gold">-</strong>
+                </div>
+            </div>
+
+            <form id="form-checkout" onsubmit="app.submitCheckout(event)">
+                <div class="form-group">
+                    <label>Fulfillment Option *</label>
+                    <div class="fulfillment-selector">
+                        <label class="fulfillment-option">
+                            <input type="radio" name="checkout-fulfillment" value="store_pickup" checked onchange="app.toggleCheckoutAddress()">
+                            <span class="fulfillment-box">
+                                <i class="fa-solid fa-store"></i>
+                                <span>Store Pickup</span>
+                            </span>
+                        </label>
+                        <label class="fulfillment-option">
+                            <input type="radio" name="checkout-fulfillment" value="home_delivery" onchange="app.toggleCheckoutAddress()">
+                            <span class="fulfillment-box">
+                                <i class="fa-solid fa-truck"></i>
+                                <span>Home Delivery</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="checkout-address-group" class="form-group hidden">
+                    <label for="checkout-address" style="margin-top: 1rem; display: block;">Delivery Address *</label>
+                    <textarea id="checkout-address" class="form-control" placeholder="Enter your complete home/office delivery address..." rows="3"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 1.5rem;">
+                    Confirm Reservation
+                </button>
+            </form>
         </div>
     </div>
 

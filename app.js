@@ -25,6 +25,9 @@ class TheDealDishApp {
 
         // Render initial catalog
         this.renderDeals();
+
+        // Detect location and render landing page deals
+        this.initLandingPageLocation();
     }
 
     // -------------------------------------------------------------
@@ -45,8 +48,8 @@ class TheDealDishApp {
         // 2. Hotels Collection
         if (!localStorage.getItem('dd_hotels')) {
             const defaultHotels = [
-                { id: 'h-1', ownerId: 'u-2', hotelName: 'The Taj Residency', address: 'Patturaikkal Jn, Thrissur', fssaiNumber: '12345678901234', closingTime: '23:30', isApproved: true, district: 'Thrissur' },
-                { id: 'h-2', ownerId: 'u-3', hotelName: 'Grand Hyatt Plaza', address: 'Marine Drive, Kochi, Ernakulam', fssaiNumber: '98765432109876', closingTime: '23:00', isApproved: true, district: 'Ernakulam' }
+                { id: 'h-1', ownerId: 'u-2', hotelName: 'The Taj Residency', address: 'Patturaikkal Jn, Thrissur', fssaiNumber: '12345678901234', closingTime: '23:30', isApproved: true, district: 'Thrissur', lat: 10.5372, lng: 76.2132 },
+                { id: 'h-2', ownerId: 'u-3', hotelName: 'Grand Hyatt Plaza', address: 'Marine Drive, Kochi, Ernakulam', fssaiNumber: '98765432109876', closingTime: '23:00', isApproved: true, district: 'Ernakulam', lat: 9.9822, lng: 76.2736 }
             ];
             localStorage.setItem('dd_hotels', JSON.stringify(defaultHotels));
         }
@@ -114,17 +117,24 @@ class TheDealDishApp {
 
         // Modals
         this.authModal = document.getElementById('auth-modal');
+        this.checkoutModal = document.getElementById('checkout-modal');
         this.reservationModal = document.getElementById('reservation-modal');
         this.legalModal = document.getElementById('legal-modal');
 
         // Navigation
         this.navLinkAdmin = document.getElementById('nav-link-admin');
+        this.navLinkHotel = document.getElementById('nav-link-hotel');
 
         // Forms
         this.formLogin = document.getElementById('form-login');
         this.formSignup = document.getElementById('form-signup');
+        this.formCustomerSignup = document.getElementById('form-customer-signup');
         this.authTabLogin = document.getElementById('auth-tab-login');
         this.authTabSignup = document.getElementById('auth-tab-signup');
+        this.authTabCustomer = document.getElementById('auth-tab-customer');
+
+        // Initialize FSSAI live validation
+        this.initFssaiValidation();
     }
 
     // -------------------------------------------------------------
@@ -156,10 +166,18 @@ class TheDealDishApp {
             } else {
                 if (this.navLinkAdmin) this.navLinkAdmin.classList.add('hidden');
             }
+
+            // Show Hotel Panel link only to logged-in hotels
+            if (this.currentUser.role === 'hotel') {
+                if (this.navLinkHotel) this.navLinkHotel.classList.remove('hidden');
+            } else {
+                if (this.navLinkHotel) this.navLinkHotel.classList.add('hidden');
+            }
         } else {
             this.btnLoginTrigger.classList.remove('hidden');
             this.userProfileBadge.classList.add('hidden');
             if (this.navLinkAdmin) this.navLinkAdmin.classList.add('hidden');
+            if (this.navLinkHotel) this.navLinkHotel.classList.add('hidden');
         }
     }
 
@@ -207,6 +225,7 @@ class TheDealDishApp {
         this.authModal.classList.remove('active');
         this.formLogin.reset();
         this.formSignup.reset();
+        if (this.formCustomerSignup) this.formCustomerSignup.reset();
     }
 
     openLegalModal(type) {
@@ -230,7 +249,7 @@ class TheDealDishApp {
                 <h3>1. Information We Collect</h3>
                 <p>To provide a seamless experience on TheDealDish, we collect basic details. This includes:</p>
                 <ul>
-                    <li><strong>For Consumers:</strong> Name, email address, phone number, and district (for local deals matching).</li>
+                    <li><strong>For Consumers:</strong> Name, email address, phone number, district, and delivery address (when Home Delivery option is chosen).</li>
                     <li><strong>For Hotel Partners:</strong> Hotel name, business email, contact number, district, and FSSAI registration number (to verify food safety clearance).</li>
                 </ul>
                 
@@ -244,7 +263,7 @@ class TheDealDishApp {
                 </ul>
 
                 <h3>3. Data Protection & Storage</h3>
-                <p>All user information is encrypted and stored securely. We do not sell or trade your personal identification details with third-party advertising companies. Your details are shared only to the minimum extent necessary to facilitate surplus food pickup confirmation between consumers and participating hotel staff.</p>
+                <p>All user information is encrypted and stored securely. We do not sell or trade your personal identification details with third-party advertising companies. Your details are shared only to the minimum extent necessary to facilitate surplus food pickup confirmation or delivery fulfillment between consumers and participating hotel staff.</p>
 
                 <h3>4. Food Safety & Compliance</h3>
                 <p>By registering, hotel partners provide FSSAI registration numbers which are audited by platform administrators to ensure absolute compliance with food safety regulations.</p>
@@ -263,14 +282,14 @@ class TheDealDishApp {
                 <h3>2. Nature of Surplus Deals & Seller Recovery</h3>
                 <p>Food items listed on TheDealDish are kitchen surpluses. They are offered at deep discounts shortly before closing hours to reduce food waste and help hotel partners recover raw material costs, avoiding total financial loss on unsold fresh food. All items are offered in fresh and edible condition under strict quality assurance.</p>
 
-                <h3>3. Reservation & Pickup Window</h3>
-                <p>When you reserve a deal, you lock in the price and quantity. You must present the reservation QR code and pay at the hotel counter before the pickup window expires (which aligns with the hotel's closing hours).</p>
+                <h3>3. Fulfillment Options: Store Pickup & Home Delivery</h3>
+                <p>When you reserve a deal, you can select Store Pickup (collecting directly from the hotel) or Home Delivery. For Home Delivery, you must provide a valid delivery address which will be shared with the hotel partner to complete delivery. Payment is settled at the counter or upon delivery as per the partner hotel's policy.</p>
 
                 <h3>4. No-Show & Cancellations</h3>
                 <p>Reserved food that is not picked up before closing time will be canceled and disposed of safely to prevent hygiene hazards. Repeated no-shows without cancellation may result in temporary account restrictions.</p>
 
                 <h3>5. Platform Fees & Settlement</h3>
-                <p>Transactions are settled directly at the hotel counter. TheDealDish is currently a matching platform and does not process direct payments or hold card details.</p>
+                <p>Transactions are settled directly at the hotel counter or upon delivery. TheDealDish is currently a matching platform and does not process direct payments or hold card details.</p>
             `;
         } else if (type === 'cookies') {
             iconClass = 'fa-cookie-bite';
@@ -329,38 +348,65 @@ class TheDealDishApp {
     }
 
     switchAuthTab(tab) {
+        // Reset all tabs
+        this.authTabLogin.classList.remove('active');
+        if (this.authTabCustomer) this.authTabCustomer.classList.remove('active');
+        this.authTabSignup.classList.remove('active');
+
+        // Reset all forms
+        this.formLogin.classList.remove('active');
+        if (this.formCustomerSignup) this.formCustomerSignup.classList.remove('active');
+        this.formSignup.classList.remove('active');
+
         if (tab === 'login') {
             this.authTabLogin.classList.add('active');
-            this.authTabSignup.classList.remove('active');
             this.formLogin.classList.add('active');
-            this.formSignup.classList.remove('active');
-        } else {
-            this.authTabLogin.classList.remove('active');
+        } else if (tab === 'customer') {
+            if (this.authTabCustomer) this.authTabCustomer.classList.add('active');
+            if (this.formCustomerSignup) this.formCustomerSignup.classList.add('active');
+        } else if (tab === 'signup') {
             this.authTabSignup.classList.add('active');
-            this.formLogin.classList.remove('active');
             this.formSignup.classList.add('active');
         }
     }
 
-    handleLogin(e) {
+    async handleLogin(e) {
         e.preventDefault();
+        
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        let originalBtnHtml = "";
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            originalBtnHtml = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Signing In...';
+        }
+
         const email = document.getElementById('login-email').value.trim();
         const pass = document.getElementById('login-password').value;
         
-        // Auto-detect special admin credentials to bypass the visible role selector
-        const isAdmin = (email === 'admin@thedealdish.com' && pass === 'admin123');
-        const role = isAdmin ? 'admin' : document.querySelector('input[name="login-role"]:checked').value;
+        // Premium visual delay
+        await new Promise(resolve => setTimeout(resolve, 800));
 
         const users = JSON.parse(localStorage.getItem('dd_users') || '[]');
-        const user = users.find(u => u.email === email && u.passwordHash === pass && u.role === role);
+        const user = users.find(u => u.email === email && u.passwordHash === pass);
 
         if (!user) {
-            this.showToast('Invalid email, password, or role combination!', 'error');
+            this.showToast('Invalid email or password!', 'error');
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+            }
             return;
         }
 
+        const role = user.role;
+
         if (role === 'hotel' && !user.isVerified) {
             this.showToast('Your hotel account is pending administrative verification clearance!', 'warning');
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+            }
             return;
         }
 
@@ -376,9 +422,103 @@ class TheDealDishApp {
         if (role === 'customer') this.navigateTo('explore');
         else if (role === 'hotel') this.navigateTo('hotel');
         else if (role === 'admin') this.navigateTo('admin');
+
+        // Reset submit button state
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+        }
     }
 
-    handleSignup(e) {
+    async handleCustomerSignup(e) {
+        e.preventDefault();
+        
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        let originalBtnHtml = "";
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            originalBtnHtml = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Creating Account...';
+        }
+
+        const name = document.getElementById('cust-register-name').value.trim();
+        const email = document.getElementById('cust-register-email').value.trim();
+        const phone = document.getElementById('cust-register-phone').value.trim();
+        const district = document.getElementById('cust-register-district').value;
+        const password = document.getElementById('cust-register-password').value;
+        const confirmPassword = document.getElementById('cust-register-confirm').value;
+
+        // Validation Checks
+        if (!name) {
+            this.showToast('Full Name is required!', 'error');
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalBtnHtml; }
+            return;
+        }
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            this.showToast('Please enter a valid email address!', 'error');
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalBtnHtml; }
+            return;
+        }
+
+        if (password.length < 6) {
+            this.showToast('Password must be at least 6 characters long!', 'error');
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalBtnHtml; }
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            this.showToast('Passwords do not match!', 'error');
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalBtnHtml; }
+            return;
+        }
+
+        // Simulate network delay for premium feel
+        await new Promise(resolve => setTimeout(resolve, 800));
+
+        const users = JSON.parse(localStorage.getItem('dd_users') || '[]');
+        if (users.some(u => u.email === email)) {
+            this.showToast('Email address is already registered!', 'error');
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalBtnHtml; }
+            return;
+        }
+
+        // Create new Customer account
+        const newUserId = 'u-' + (users.length + 1);
+        const newUserObj = {
+            id: newUserId,
+            name: name,
+            email: email,
+            passwordHash: password,
+            role: 'customer',
+            phone: phone,
+            district: district,
+            isVerified: true // Customers are auto-verified
+        };
+
+        users.push(newUserObj);
+        localStorage.setItem('dd_users', JSON.stringify(users));
+
+        this.showToast('Account created successfully! Welcome to TheDealDish.', 'success');
+        
+        // Log in immediately
+        sessionStorage.setItem('dd_session', JSON.stringify(newUserObj));
+        this.currentUser = newUserObj;
+        
+        this.updateHeaderUI();
+        this.closeAuthModal();
+        
+        // Redirect to explore view
+        this.navigateTo('explore');
+
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+        }
+    }
+
+    async handleSignup(e) {
         e.preventDefault();
         const hotelName = document.getElementById('register-name').value.trim();
         const email = document.getElementById('register-email').value.trim();
@@ -386,10 +526,10 @@ class TheDealDishApp {
         const district = document.getElementById('register-district').value;
         const fssai = document.getElementById('register-fssai').value.trim();
         const password = document.getElementById('register-password').value;
-        const closeTime = document.getElementById('register-close').value;
 
-        // Validations
-        if (fssai.length !== 14 || isNaN(fssai)) {
+        // Validations - using the verifyFSSAILicense helper
+        const isFssaiValid = await this.verifyFSSAILicense(fssai);
+        if (!isFssaiValid) {
             this.showToast('FSSAI Food License must be exactly 14 numeric digits!', 'error');
             return;
         }
@@ -413,7 +553,7 @@ class TheDealDishApp {
             isVerified: false // Admin must clear
         };
 
-        // Create new Hotel profile
+        // Create new Hotel profile with regional lat/lng coordinates in Kerala
         const hotels = JSON.parse(localStorage.getItem('dd_hotels') || '[]');
         const newHotelId = 'h-' + (hotels.length + 1);
         const newHotelObj = {
@@ -422,9 +562,11 @@ class TheDealDishApp {
             hotelName: hotelName,
             address: `${district} Center, Kerala`,
             fssaiNumber: fssai,
-            closingTime: closeTime,
+            closingTime: '23:00',
             isApproved: false,
-            district: district
+            district: district,
+            lat: 9.8 + Math.random() * 0.8,
+            lng: 76.1 + Math.random() * 0.5
         };
 
         users.push(newUserObj);
@@ -436,6 +578,25 @@ class TheDealDishApp {
         this.showToast('Registration submitted! Clearance requires Admin FSSAI verification.', 'warning');
         this.closeAuthModal();
         this.navigateTo('home');
+    }
+
+    togglePasswordVisibility(inputId, buttonEl) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+        
+        const icon = buttonEl.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.className = 'fa-solid fa-eye-slash';
+        } else {
+            input.type = 'password';
+            icon.className = 'fa-solid fa-eye';
+        }
+    }
+
+    showForgotPasswordToast(e) {
+        e.preventDefault();
+        this.showToast('Please contact administrator at support@thedealdish.com for password assistance.', 'info');
     }
 
     logout() {
@@ -479,7 +640,7 @@ class TheDealDishApp {
 
         items.forEach(item => {
             const hotel = hotels.find(h => h.id === item.hotelId);
-            if (!hotel || item.status !== 'active') return;
+            if (!hotel || !hotel.isApproved || item.status !== 'active') return;
 
             // Apply Filters
             const matchesCategory = (this.activeCategory === 'all' || item.category === this.activeCategory);
@@ -587,48 +748,8 @@ class TheDealDishApp {
             return;
         }
 
-        // Deduct quantity (Emulate schema transaction locks)
-        item.quantityAvailable -= 1;
-        if (item.quantityAvailable === 0) {
-            item.status = 'reserved';
-        }
-        items[itemIdx] = item;
-        localStorage.setItem('dd_food_items', JSON.stringify(items));
-
-        // Create Reservation Record
-        const reservations = JSON.parse(localStorage.getItem('dd_reservations') || '[]');
-        const resId = 'r-' + Math.floor(10000 + Math.random() * 90000);
-        const newReservation = {
-            id: resId,
-            customerId: this.currentUser.id,
-            foodItemId: itemId,
-            quantity: 1,
-            totalPrice: item.discountedPrice,
-            reservationTime: new Date().toISOString(),
-            pickupStatus: 'pending'
-        };
-        reservations.push(newReservation);
-        localStorage.setItem('dd_reservations', JSON.stringify(reservations));
-
-        // Update stats
-        this.updateGlobalAnalytics(item.originalPrice - item.discountedPrice);
-
-        // Fetch hotel info for receipt
-        const hotels = JSON.parse(localStorage.getItem('dd_hotels') || '[]');
-        const hotel = hotels.find(h => h.id === item.hotelId);
-
-        // Show Confirmation Receipt (QR Code generation)
-        document.getElementById('res-detail-item').textContent = item.itemName;
-        document.getElementById('res-detail-hotel').textContent = hotel?.hotelName || 'Partner Hotel';
-        document.getElementById('res-detail-qty').textContent = '1 Portion';
-        document.getElementById('res-detail-price').textContent = `₹${item.discountedPrice}`;
-        document.getElementById('res-detail-window').textContent = `${item.pickupStart} - ${item.pickupEnd}`;
-        document.getElementById('res-detail-id').textContent = resId;
-
-        this.reservationModal.classList.add('active');
-        this.showToast('Reservation locked! Collect your meal before expiration.', 'success');
-        this.renderDeals();
-        this.renderActiveReservations();
+        // Open checkout modal instead of immediate booking
+        this.openCheckoutModal(itemId);
     }
 
     closeReservationModal() {
@@ -666,6 +787,11 @@ class TheDealDishApp {
 
         if (!hotel) {
             this.showToast('Failed to locate matching hotel profile registration!', 'error');
+            return;
+        }
+
+        if (!hotel.isApproved) {
+            this.showToast('Your hotel account must be approved by the administrator before listing surplus!', 'error');
             return;
         }
 
@@ -770,6 +896,10 @@ class TheDealDishApp {
                     ? `<button class="btn btn-primary btn-table-action approve" onclick="app.completePickup('${res.id}')"><i class="fa-solid fa-check"></i> Collect</button>`
                     : `<span class="text-green"><i class="fa-solid fa-circle-check"></i> Picked Up</span>`;
 
+                const purchaseOptionText = res.purchaseOption === 'home_delivery'
+                    ? `<span class="delivery-badge home"><i class="fa-solid fa-truck"></i> Home Delivery</span><br><small class="text-muted" style="display: block; max-width: 150px; white-space: normal;">${res.deliveryAddress || ''}</small>`
+                    : `<span class="delivery-badge store"><i class="fa-solid fa-store"></i> Store Pickup</span>`;
+
                 tr.innerHTML = `
                     <td>#${res.id}</td>
                     <td><strong>${cust ? cust.name : 'Customer'}</strong><br><small>${cust ? cust.phone : ''}</small></td>
@@ -777,6 +907,7 @@ class TheDealDishApp {
                     <td>${res.quantity} portion(s)</td>
                     <td><strong>₹${res.totalPrice}</strong></td>
                     <td>${new Date(res.reservationTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</td>
+                    <td>${purchaseOptionText}</td>
                     <td><span class="status-badge ${res.pickupStatus}">${res.pickupStatus}</span></td>
                     <td>${actionBtn}</td>
                 `;
@@ -784,7 +915,7 @@ class TheDealDishApp {
             });
 
             if (matchCount === 0) {
-                pickupsTbody.innerHTML = `<tr><td colspan="8" class="text-center">No pickup reservations registered yet for your listings.</td></tr>`;
+                pickupsTbody.innerHTML = `<tr><td colspan="9" class="text-center">No pickup reservations registered yet for your listings.</td></tr>`;
             }
         }
     }
@@ -944,6 +1075,10 @@ class TheDealDishApp {
             const hotel = hotels.find(h => h.id === item.hotelId);
             activeCount++;
 
+            const optionBadge = res.purchaseOption === 'home_delivery'
+                ? `<span class="res-option-badge home" style="font-size: 0.75rem; color: var(--primary); display: block; margin-top: 0.25rem;"><i class="fa-solid fa-truck"></i> Home Delivery</span>`
+                : `<span class="res-option-badge store" style="font-size: 0.75rem; color: var(--secondary); display: block; margin-top: 0.25rem;"><i class="fa-solid fa-store"></i> Store Pickup</span>`;
+
             const card = document.createElement('div');
             card.className = 'reservation-card';
             card.innerHTML = `
@@ -954,6 +1089,7 @@ class TheDealDishApp {
                     <h4>${item.itemName}</h4>
                     <p><i class="fa-solid fa-hotel"></i> ${hotel ? hotel.hotelName : 'Partner Hotel'}</p>
                     <p><i class="fa-solid fa-clock"></i> Pickup: <strong>${item.pickupStart} - ${item.pickupEnd}</strong></p>
+                    <p>${optionBadge}</p>
                 </div>
                 <span class="res-card-status ${res.pickupStatus}">${res.pickupStatus}</span>
             `;
@@ -984,6 +1120,22 @@ class TheDealDishApp {
         document.getElementById('res-detail-window').textContent = `${item.pickupStart} - ${item.pickupEnd}`;
         document.getElementById('res-detail-id').textContent = resId;
 
+        const optionEl = document.getElementById('res-detail-option');
+        const addressEl = document.getElementById('res-detail-address');
+        const addressRow = document.getElementById('res-detail-address-row');
+
+        if (optionEl) {
+            optionEl.textContent = resObj.purchaseOption === 'home_delivery' ? 'Home Delivery' : 'Store Pickup';
+        }
+        if (addressRow && addressEl) {
+            if (resObj.purchaseOption === 'home_delivery') {
+                addressEl.textContent = resObj.deliveryAddress || '';
+                addressRow.classList.remove('hidden');
+            } else {
+                addressRow.classList.add('hidden');
+            }
+        }
+
         this.reservationModal.classList.add('active');
     }
 
@@ -1013,6 +1165,8 @@ class TheDealDishApp {
 
         if (this.currentView === 'explore') {
             this.renderActiveReservations();
+            this.renderCustomerRewards();
+            this.initLocationAndNearbyDeals();
         }
     }
 
@@ -1187,6 +1341,629 @@ class TheDealDishApp {
                 toast.remove();
             }, 300);
         }, 3500);
+    }
+
+    // -------------------------------------------------------------
+    // FSSAI LICENSE VALIDATION
+    // -------------------------------------------------------------
+    async verifyFSSAILicense(fssai) {
+        // Validation: FSSAI is exactly 14 digits and numeric
+        return /^\d{14}$/.test(fssai);
+    }
+
+    initFssaiValidation() {
+        const fssaiInput = document.getElementById('register-fssai');
+        if (fssaiInput) {
+            let validationIcon = document.getElementById('fssai-validation-icon');
+            if (!validationIcon) {
+                validationIcon = document.createElement('i');
+                validationIcon.id = 'fssai-validation-icon';
+                validationIcon.className = 'fa-solid validation-icon';
+                validationIcon.style.display = 'none';
+                fssaiInput.parentNode.appendChild(validationIcon);
+            }
+
+            fssaiInput.addEventListener('input', async () => {
+                const fssai = fssaiInput.value.trim();
+                if (fssai.length === 0) {
+                    validationIcon.style.display = 'none';
+                    validationIcon.className = 'fa-solid validation-icon';
+                    return;
+                }
+                
+                const isValid = await this.verifyFSSAILicense(fssai);
+                if (isValid) {
+                    validationIcon.className = 'fa-solid fa-circle-check validation-icon valid';
+                    validationIcon.style.display = 'inline-block';
+                } else {
+                    validationIcon.className = 'fa-solid fa-circle-xmark validation-icon invalid';
+                    validationIcon.style.display = 'inline-block';
+                }
+            });
+        }
+    }
+
+    // -------------------------------------------------------------
+    // CUSTOMER REWARDS & POINTS SYSTEM
+    // -------------------------------------------------------------
+    getCustomerPoints() {
+        if (!this.currentUser || this.currentUser.role !== 'customer') return 0;
+        const reservations = JSON.parse(localStorage.getItem('dd_reservations') || '[]');
+        const completedRes = reservations.filter(r => r.customerId === this.currentUser.id && r.pickupStatus === 'completed');
+        // Earn 10 points per completed reservation/purchase
+        return completedRes.length * 10;
+    }
+
+    renderCustomerRewards() {
+        const rewardsPanel = document.getElementById('customer-rewards-panel');
+        if (!rewardsPanel) return;
+
+        if (!this.currentUser || this.currentUser.role !== 'customer') {
+            rewardsPanel.classList.add('hidden');
+            return;
+        }
+
+        rewardsPanel.classList.remove('hidden');
+
+        const points = this.getCustomerPoints();
+        
+        const milestones = [
+            { points: 10, name: "Bronze Saver", reward: "5% Extra Discount" },
+            { points: 30, name: "Silver Saver", reward: "Free Beverage" },
+            { points: 60, name: "Gold Saver", reward: "Free Dessert Box" },
+            { points: 100, name: "Eco Champion", reward: "Free Surplus Meal" }
+        ];
+
+        let nextMilestone = milestones.find(m => points < m.points);
+        let progressPercent = 0;
+        let milestoneText = "";
+
+        if (nextMilestone) {
+            const currentMilestonePoints = milestones.filter(m => points >= m.points).pop()?.points || 0;
+            const pointsNeededForNext = nextMilestone.points - currentMilestonePoints;
+            const pointsGainedInCurrent = points - currentMilestonePoints;
+            progressPercent = Math.min(100, Math.round((pointsGainedInCurrent / pointsNeededForNext) * 100));
+            milestoneText = `${nextMilestone.points - points} more points to unlock ${nextMilestone.name}`;
+        } else {
+            progressPercent = 100;
+            milestoneText = "You have unlocked all reward tiers! Eco Champion!";
+            nextMilestone = milestones[milestones.length - 1];
+        }
+
+        rewardsPanel.innerHTML = `
+            <div class="rewards-container">
+                <div class="rewards-summary">
+                    <div class="points-circle">
+                        <i class="fa-solid fa-star star-icon"></i>
+                        <span class="points-value">${points}</span>
+                        <span class="points-label">Saved Points</span>
+                    </div>
+                    <div class="rewards-progress-section">
+                        <h3><i class="fa-solid fa-seedling text-green"></i> Your Sustainability Rewards</h3>
+                        <p class="rewards-desc">Earn 10 points for every surplus meal collected from our partners.</p>
+                        
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill" style="width: ${progressPercent}%"></div>
+                        </div>
+                        <div class="progress-bar-labels">
+                            <span>${milestoneText}</span>
+                            <span>${progressPercent}%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="milestones-grid">
+                    ${milestones.map(m => {
+                        const isUnlocked = points >= m.points;
+                        return `
+                            <div class="milestone-card ${isUnlocked ? 'unlocked' : 'locked'}">
+                                <div class="milestone-badge">
+                                    <i class="fa-solid ${isUnlocked ? 'fa-lock-open' : 'fa-lock'}"></i>
+                                </div>
+                                <div class="milestone-info">
+                                    <span class="milestone-points-req">${m.points} Points</span>
+                                    <h4 class="milestone-title">${m.name}</h4>
+                                    <p class="milestone-reward">${m.reward}</p>
+                                </div>
+                                ${isUnlocked ? `<span class="unlocked-tag"><i class="fa-solid fa-circle-check"></i> Unlocked</span>` : `<span class="locked-tag">Locked</span>`}
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    // -------------------------------------------------------------
+    // CHECKOUT MODAL FLOW
+    // -------------------------------------------------------------
+    openCheckoutModal(itemId) {
+        const items = JSON.parse(localStorage.getItem('dd_food_items') || '[]');
+        const item = items.find(i => i.id === itemId);
+        if (!item) return;
+
+        const hotels = JSON.parse(localStorage.getItem('dd_hotels') || '[]');
+        const hotel = hotels.find(h => h.id === item.hotelId);
+
+        this.checkoutItemId = itemId;
+        
+        document.getElementById('chk-detail-item').textContent = item.itemName;
+        document.getElementById('chk-detail-hotel').textContent = hotel ? hotel.hotelName : 'Partner Hotel';
+        document.getElementById('chk-detail-price').textContent = `₹${item.discountedPrice}`;
+        
+        // Reset checkout form
+        document.getElementById('form-checkout').reset();
+        document.getElementById('checkout-address-group').classList.add('hidden');
+        document.getElementById('checkout-address').required = false;
+
+        this.checkoutModal.classList.add('active');
+    }
+
+    closeCheckoutModal() {
+        if (this.checkoutModal) {
+            this.checkoutModal.classList.remove('active');
+        }
+        this.checkoutItemId = null;
+    }
+
+    toggleCheckoutAddress() {
+        const option = document.querySelector('input[name="checkout-fulfillment"]:checked').value;
+        const addressGroup = document.getElementById('checkout-address-group');
+        const addressInput = document.getElementById('checkout-address');
+        
+        if (option === 'home_delivery') {
+            addressGroup.classList.remove('hidden');
+            addressInput.required = true;
+        } else {
+            addressGroup.classList.add('hidden');
+            addressInput.required = false;
+        }
+    }
+
+    submitCheckout(e) {
+        e.preventDefault();
+        if (!this.checkoutItemId) return;
+
+        const itemId = this.checkoutItemId;
+        const fulfillment = document.querySelector('input[name="checkout-fulfillment"]:checked').value;
+        const address = document.getElementById('checkout-address').value.trim();
+
+        const items = JSON.parse(localStorage.getItem('dd_food_items') || '[]');
+        const itemIdx = items.findIndex(i => i.id === itemId);
+        
+        if (itemIdx === -1) {
+            this.showToast('Requested surplus listing not found!', 'error');
+            this.closeCheckoutModal();
+            return;
+        }
+        
+        const item = items[itemIdx];
+
+        // Concurrency Quantity Check: validation block
+        if (item.quantityAvailable <= 0 || item.status !== 'active') {
+            this.showToast('Out of Stock! This surplus item was reserved by another user.', 'error');
+            this.closeCheckoutModal();
+            this.renderDeals();
+            return;
+        }
+
+        // Deduct quantity
+        item.quantityAvailable -= 1;
+        if (item.quantityAvailable === 0) {
+            item.status = 'reserved';
+        }
+        items[itemIdx] = item;
+        localStorage.setItem('dd_food_items', JSON.stringify(items));
+
+        // Create Reservation Record
+        const reservations = JSON.parse(localStorage.getItem('dd_reservations') || '[]');
+        const resId = 'r-' + Math.floor(10000 + Math.random() * 90000);
+        const newReservation = {
+            id: resId,
+            customerId: this.currentUser.id,
+            foodItemId: itemId,
+            quantity: 1,
+            totalPrice: item.discountedPrice,
+            reservationTime: new Date().toISOString(),
+            pickupStatus: 'pending',
+            purchaseOption: fulfillment,
+            deliveryAddress: fulfillment === 'home_delivery' ? address : ''
+        };
+        reservations.push(newReservation);
+        localStorage.setItem('dd_reservations', JSON.stringify(reservations));
+
+        // Update stats
+        this.updateGlobalAnalytics(item.originalPrice - item.discountedPrice);
+
+        // Fetch hotel info for receipt
+        const hotels = JSON.parse(localStorage.getItem('dd_hotels') || '[]');
+        const hotel = hotels.find(h => h.id === item.hotelId);
+
+        // Show Confirmation Receipt (QR Code generation)
+        document.getElementById('res-detail-item').textContent = item.itemName;
+        document.getElementById('res-detail-hotel').textContent = hotel?.hotelName || 'Partner Hotel';
+        document.getElementById('res-detail-qty').textContent = '1 Portion';
+        document.getElementById('res-detail-price').textContent = `₹${item.discountedPrice}`;
+        document.getElementById('res-detail-window').textContent = `${item.pickupStart} - ${item.pickupEnd}`;
+        document.getElementById('res-detail-id').textContent = resId;
+
+        const optionEl = document.getElementById('res-detail-option');
+        const addressEl = document.getElementById('res-detail-address');
+        const addressRow = document.getElementById('res-detail-address-row');
+
+        if (optionEl) {
+            optionEl.textContent = fulfillment === 'home_delivery' ? 'Home Delivery' : 'Store Pickup';
+        }
+        if (addressRow && addressEl) {
+            if (fulfillment === 'home_delivery') {
+                addressEl.textContent = address;
+                addressRow.classList.remove('hidden');
+            } else {
+                addressRow.classList.add('hidden');
+            }
+        }
+
+        this.closeCheckoutModal();
+        this.reservationModal.classList.add('active');
+        this.showToast('Reservation confirmed! Option registered successfully.', 'success');
+        
+        // Refresh grids and rewards
+        this.renderDeals();
+        this.refreshDashboardState();
+    }
+
+    // -------------------------------------------------------------
+    // NEARBY DEALS & LOCATION SERVICES
+    // -------------------------------------------------------------
+    getDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371; // Radius of the Earth in km
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = 
+            Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+            Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        const d = R * c; // Distance in km
+        return d;
+    }
+
+    initLocationAndNearbyDeals() {
+        if (!this.currentUser || this.currentUser.role !== 'customer') {
+            document.getElementById('nearby-deals-section')?.classList.add('hidden');
+            return;
+        }
+
+        document.getElementById('nearby-deals-section')?.classList.remove('hidden');
+
+        // Check if coordinates are in sessionStorage
+        const cachedLat = sessionStorage.getItem('dd_user_lat');
+        const cachedLng = sessionStorage.getItem('dd_user_lng');
+
+        if (cachedLat && cachedLng) {
+            this.userLocation = {
+                lat: parseFloat(cachedLat),
+                lng: parseFloat(cachedLng)
+            };
+            this.renderNearbyDeals();
+        } else {
+            // Check if denied this session to prevent repeated prompts
+            const denied = sessionStorage.getItem('dd_location_denied');
+            if (denied === 'true') {
+                this.renderNearbyLocationPrompt(true);
+            } else {
+                this.renderNearbyLocationPrompt(false);
+            }
+        }
+    }
+
+    requestLocationPermission() {
+        if (!navigator.geolocation) {
+            this.showToast('Geolocation is not supported by your browser.', 'error');
+            this.renderNearbyLocationPrompt(true);
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                
+                this.userLocation = { lat, lng };
+                sessionStorage.setItem('dd_user_lat', lat.toString());
+                sessionStorage.setItem('dd_user_lng', lng.toString());
+                sessionStorage.removeItem('dd_location_denied');
+
+                this.showToast('Location permission granted! Loading nearby deals.', 'success');
+                this.renderNearbyDeals();
+            },
+            (error) => {
+                console.warn('Geolocation error:', error);
+                sessionStorage.setItem('dd_location_denied', 'true');
+                this.renderNearbyLocationPrompt(true);
+            }
+        );
+    }
+
+    renderNearbyLocationPrompt(isDenied) {
+        const grid = document.getElementById('nearby-deals-grid');
+        if (!grid) return;
+
+        if (isDenied) {
+            grid.innerHTML = `
+                <div class="location-prompt-card" style="grid-column: 1/-1;">
+                    <i class="fa-solid fa-location-dot" style="font-size: 2rem; color: var(--danger); margin-bottom: 0.5rem;"></i>
+                    <h4>Location Access Disabled</h4>
+                    <p>We couldn't retrieve your location. Enable location permissions in your browser to see deals near you.</p>
+                    <button class="btn btn-secondary btn-sm" onclick="app.requestLocationPermission()" style="margin-top: 0.8rem;">
+                        <i class="fa-solid fa-arrows-rotate"></i> Try Again
+                    </button>
+                </div>
+            `;
+        } else {
+            grid.innerHTML = `
+                <div class="location-prompt-card" style="grid-column: 1/-1;">
+                    <i class="fa-solid fa-location-crosshairs" style="font-size: 2rem; color: var(--primary); margin-bottom: 0.5rem;"></i>
+                    <h4>Find Food Surplus Nearby</h4>
+                    <p>Allow location access to discover discounts at hotels within walking or driving distance.</p>
+                    <button class="btn btn-primary btn-sm" onclick="app.requestLocationPermission()" style="margin-top: 0.8rem;">
+                        <i class="fa-solid fa-location-arrow"></i> Share Location
+                    </button>
+                </div>
+            `;
+        }
+    }
+
+    renderNearbyDeals() {
+        const grid = document.getElementById('nearby-deals-grid');
+        if (!grid || !this.userLocation) return;
+
+        const items = JSON.parse(localStorage.getItem('dd_food_items') || '[]');
+        const hotels = JSON.parse(localStorage.getItem('dd_hotels') || '[]');
+
+        const nearbyDeals = [];
+
+        items.forEach(item => {
+            const hotel = hotels.find(h => h.id === item.hotelId);
+            if (!hotel || !hotel.isApproved || item.status !== 'active') return;
+
+            const hotelLat = hotel.lat || (hotel.id === 'h-1' ? 10.5372 : 9.9822);
+            const hotelLng = hotel.lng || (hotel.id === 'h-1' ? 76.2132 : 76.2736);
+
+            const distance = this.getDistance(
+                this.userLocation.lat,
+                this.userLocation.lng,
+                hotelLat,
+                hotelLng
+            );
+
+            nearbyDeals.push({
+                item,
+                hotel,
+                distance
+            });
+        });
+
+        nearbyDeals.sort((a, b) => a.distance - b.distance);
+
+        grid.innerHTML = '';
+
+        if (nearbyDeals.length === 0) {
+            grid.innerHTML = `
+                <div class="no-results-panel" style="grid-column: 1/-1;">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <h3>No Nearby Deals Available!</h3>
+                    <p>There are no active food surplus listings in your immediate vicinity.</p>
+                </div>
+            `;
+            return;
+        }
+
+        nearbyDeals.forEach(({ item, hotel, distance }) => {
+            const card = document.createElement('div');
+            card.className = 'deal-card nearby-card';
+
+            const discountPercent = Math.round(((item.originalPrice - item.discountedPrice) / item.originalPrice) * 100);
+            const distanceText = distance < 1 
+                ? `${Math.round(distance * 1000)} m away`
+                : `${distance.toFixed(1)} km away`;
+
+            card.innerHTML = `
+                <div class="deal-img-wrapper">
+                    <img src="${this.getPlaceholderImage(item.category)}" alt="${item.itemName}" class="deal-img">
+                    <span class="deal-category-badge">${item.category}</span>
+                    <span class="deal-distance-badge"><i class="fa-solid fa-location-dot"></i> ${distanceText}</span>
+                </div>
+                <div class="deal-info">
+                    <span class="deal-hotel-name"><i class="fa-solid fa-hotel"></i> ${hotel.hotelName}</span>
+                    <h3 class="deal-title">${item.itemName}</h3>
+                    <p class="deal-qty-left ${item.quantityAvailable > 3 ? 'healthy' : ''}">
+                        <i class="fa-solid fa-clock"></i> Valid till: ${item.pickupEnd}
+                    </p>
+                    <div class="deal-footer">
+                        <div class="deal-pricing">
+                            <span class="price-original">₹${item.originalPrice}</span>
+                            <span class="price-discount">₹${item.discountedPrice} <small class="text-green">(${discountPercent}% OFF)</small></span>
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="app.handleReserveItem('${item.id}')">
+                            <i class="fa-solid fa-basket-shopping"></i> Reserve
+                        </button>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    // -------------------------------------------------------------
+    // LANDING PAGE AUTOMATIC LOCATION & DEALS DETECTION
+    // -------------------------------------------------------------
+    detectUserLocation(callback) {
+        // Check if denied this session
+        const denied = sessionStorage.getItem('dd_location_denied');
+        if (denied === 'true') {
+            if (callback) callback(null);
+            return;
+        }
+
+        // Check if coordinates cached in session
+        const cachedLat = sessionStorage.getItem('dd_user_lat');
+        const cachedLng = sessionStorage.getItem('dd_user_lng');
+        if (cachedLat && cachedLng) {
+            this.userLocation = {
+                lat: parseFloat(cachedLat),
+                lng: parseFloat(cachedLng)
+            };
+            if (callback) callback(this.userLocation);
+            return;
+        }
+
+        if (!navigator.geolocation) {
+            if (callback) callback(null);
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                this.userLocation = { lat, lng };
+                sessionStorage.setItem('dd_user_lat', lat.toString());
+                sessionStorage.setItem('dd_user_lng', lng.toString());
+                sessionStorage.removeItem('dd_location_denied');
+                if (callback) callback(this.userLocation);
+            },
+            (error) => {
+                console.warn('Geolocation error:', error);
+                sessionStorage.setItem('dd_location_denied', 'true');
+                if (callback) callback(null);
+            },
+            { timeout: 10000 }
+        );
+    }
+
+    initLandingPageLocation() {
+        this.renderLandingPageDeals(undefined); // Show loading skeleton
+        this.detectUserLocation((coords) => {
+            this.renderLandingPageDeals(coords);
+            if (coords) {
+                this.renderNearbyDeals();
+            }
+        });
+    }
+
+    renderLandingPageDeals(coords) {
+        const grid = document.getElementById('home-nearby-deals-grid');
+        const statusEl = document.getElementById('home-location-status');
+        if (!grid) return;
+
+        // Reset grid to loading state if coords is undefined
+        if (coords === undefined) {
+            statusEl.textContent = "Finding deals near you...";
+            grid.innerHTML = `
+                <div class="skeleton-deal-card"></div>
+                <div class="skeleton-deal-card"></div>
+                <div class="skeleton-deal-card"></div>
+            `;
+            return;
+        }
+
+        if (!coords) {
+            // Location permission denied/unavailable
+            statusEl.textContent = "Enable location to discover deals near you.";
+            grid.innerHTML = `
+                <div class="location-prompt-card" style="grid-column: 1/-1; max-width: 450px; margin: 1rem auto;">
+                    <i class="fa-solid fa-location-dot" style="font-size: 2rem; color: var(--danger); margin-bottom: 0.5rem;"></i>
+                    <h4>Location Access Disabled</h4>
+                    <p>Enable location permissions in your browser to discover food surplus deals near your exact location.</p>
+                    <button class="btn btn-secondary btn-sm" onclick="app.requestLandingPageLocation()" style="margin-top: 0.8rem;">
+                        <i class="fa-solid fa-arrows-rotate"></i> Share Location
+                    </button>
+                </div>
+            `;
+            return;
+        }
+
+        // Success - Location available
+        statusEl.textContent = "Deals near you";
+
+        const items = JSON.parse(localStorage.getItem('dd_food_items') || '[]');
+        const hotels = JSON.parse(localStorage.getItem('dd_hotels') || '[]');
+
+        const nearbyDeals = [];
+
+        items.forEach(item => {
+            const hotel = hotels.find(h => h.id === item.hotelId);
+            if (!hotel || !hotel.isApproved || item.status !== 'active') return;
+
+            const hotelLat = hotel.lat || (hotel.id === 'h-1' ? 10.5372 : 9.9822);
+            const hotelLng = hotel.lng || (hotel.id === 'h-1' ? 76.2132 : 76.2736);
+
+            const distance = this.getDistance(coords.lat, coords.lng, hotelLat, hotelLng);
+
+            nearbyDeals.push({ item, hotel, distance });
+        });
+
+        // Prioritize/sort by distance nearest first
+        nearbyDeals.sort((a, b) => a.distance - b.distance);
+
+        if (nearbyDeals.length === 0) {
+            grid.innerHTML = `
+                <div class="no-results-panel" style="grid-column: 1/-1; width: 100%;">
+                    <i class="fa-solid fa-face-frown" style="font-size: 2rem; color: var(--text-muted); margin-bottom: 0.5rem;"></i>
+                    <h3>No deals available near you right now.</h3>
+                    <p>Check back later or view all active listings in other districts.</p>
+                </div>
+            `;
+            return;
+        }
+
+        grid.innerHTML = '';
+        nearbyDeals.forEach(({ item, hotel, distance }) => {
+            const card = document.createElement('div');
+            card.className = 'deal-card';
+
+            const discountPercent = Math.round(((item.originalPrice - item.discountedPrice) / item.originalPrice) * 100);
+            const distanceText = distance < 1 
+                ? `${Math.round(distance * 1000)} m away`
+                : `${distance.toFixed(1)} km away`;
+
+            card.innerHTML = `
+                <div class="deal-img-wrapper">
+                    <img src="${this.getPlaceholderImage(item.category)}" alt="${item.itemName}" class="deal-img">
+                    <span class="deal-category-badge">${item.category}</span>
+                    <span class="deal-distance-badge"><i class="fa-solid fa-location-dot"></i> ${distanceText}</span>
+                </div>
+                <div class="deal-info">
+                    <span class="deal-hotel-name"><i class="fa-solid fa-hotel"></i> ${hotel.hotelName}</span>
+                    <h3 class="deal-title">${item.itemName}</h3>
+                    <p class="deal-qty-left ${item.quantityAvailable > 3 ? 'healthy' : ''}">
+                        <i class="fa-solid fa-clock"></i> Valid till: ${item.pickupEnd}
+                    </p>
+                    <div class="deal-footer">
+                        <div class="deal-pricing">
+                            <span class="price-original">₹${item.originalPrice}</span>
+                            <span class="price-discount">₹${item.discountedPrice} <small class="text-green">(${discountPercent}% OFF)</small></span>
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="app.handleReserveItem('${item.id}')">
+                            <i class="fa-solid fa-basket-shopping"></i> Reserve
+                        </button>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    requestLandingPageLocation() {
+        sessionStorage.removeItem('dd_location_denied');
+        this.renderLandingPageDeals(undefined); // Show loading skeleton
+        this.detectUserLocation((coords) => {
+            this.renderLandingPageDeals(coords);
+            if (coords) {
+                this.renderNearbyDeals();
+            }
+        });
     }
 }
 
